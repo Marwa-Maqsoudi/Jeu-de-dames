@@ -28,24 +28,40 @@ class Case:
 
     def __post_init__(self):
         """Refuse une colonne hors de a..j ou une ligne hors de 1..10 (ValueError)."""
-        raise NotImplementedError("à compléter")
+        if len(self.colonne) != 1 or self.colonne not in COLONNES:
+            raise ValueError(f"colonne invalide : {self.colonne!r}")
+
+        if not 1 <= self.ligne <= TAILLE:
+            raise ValueError(f"ligne invalide : {self.ligne!r}")
 
     @classmethod
     def depuis_nom(cls, nom: str) -> "Case":
         """Case.depuis_nom("c3") donne Case('c', 3) ; un nom mal formé lève ValueError."""
-        raise NotImplementedError("à compléter")
+        try:
+            colonne = nom[0]
+            ligne = int(nom[1:])
+            return cls(colonne, ligne)
+        except (ValueError, IndexError):
+            raise ValueError(f"nom de case invalide : {nom!r}") from None
 
     @property
     def est_noire(self) -> bool:
         """On ne joue que sur les cases noires ; a1 est noire."""
-        raise NotImplementedError("à compléter")
+        indice_colonne = COLONNES.index(self.colonne)
+        return (indice_colonne + self.ligne) % 2 == 1
 
     def decaler(self, dc: int, dl: int) -> "Case | None":
         """La case située dc colonnes et dl lignes plus loin, ou None si on sort du plateau."""
-        raise NotImplementedError("à compléter")
+        indice_colonne = COLONNES.index(self.colonne) + dc
+        ligne = self.ligne + dl
+
+        if 0 <= indice_colonne < TAILLE and 1 <= ligne <= TAILLE:
+            return Case(COLONNES[indice_colonne], ligne)
+
+        return None
 
     def __str__(self) -> str:
-        raise NotImplementedError("à compléter")
+        return f"{self.colonne}{self.ligne}"
 
 
 def en_case(valeur: "Case | str") -> Case:
