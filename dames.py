@@ -245,11 +245,30 @@ class Pion(Piece):
 
     def deplacements(self, case, plateau):
         """Une case en diagonale, vers l'avant, si elle est libre."""
-        raise NotImplementedError("à compléter")
+        destinations = set()
+
+        for dc in (-1, 1):
+            arrivee = case.decaler(dc, self.sens)
+            if arrivee is not None and arrivee not in plateau:
+                destinations.add(arrivee)
+
+        return destinations
 
     def prises(self, case, plateau):
         """Sauter une pièce adverse voisine (avant ou arrière) vers la case libre derrière."""
-        raise NotImplementedError("à compléter")
+        prises = {}
+
+        for dc, dl in DIAGONALES:
+            milieu = case.decaler(dc, dl)
+            arrivee = case.decaler(2 * dc, 2 * dl)
+
+            if arrivee is None or arrivee in plateau:
+                continue
+
+            if self.est_adverse(plateau[milieu]):
+                prises[arrivee] = milieu
+
+        return prises
 
     # --- Étape 6
     def promouvoir(self, case):
