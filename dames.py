@@ -278,7 +278,42 @@ class Pion(Piece):
 
 # --- Étape 5 : la dame ---------------------------------------------------------------------------
 # À vous : écrivez ici la classe Dame (énoncé, étape 5).
+class Dame(Piece):
+    LETTRE = "D"
+    NOM = "dame"
+    FEMININ = True
+    
+    def deplacements(self, case, plateau):
+        destinations = set()
+        for dc, dl in DIAGONALES:
+            suivante = case.decaler(dc, dl)
 
+            while suivante is not None and suivante not in plateau:
+                destinations.add(suivante)
+                suivante = suivante.decaler(dc, dl)
+
+        return destinations
+    
+    def prises(self, case, plateau):
+        prises = {}
+
+        for dc, dl in DIAGONALES:
+            suivante = case.decaler(dc, dl)
+
+            while suivante is not None and suivante not in plateau:
+                suivante = suivante.decaler(dc, dl)
+
+            if suivante is None or not self.est_adverse(plateau[suivante]):
+                continue
+
+            prise = suivante
+            suivante = prise.decaler(dc, dl)
+
+            while suivante is not None and suivante not in plateau:
+                prises[suivante] = prise
+                suivante = suivante.decaler(dc, dl)
+
+        return prises
 
 # --- Étape 7 : la partie -------------------------------------------------------------------------
 @dataclass(frozen=True)
