@@ -206,15 +206,57 @@ class Plateau:
     def prises_possibles(self, couleur: str) -> dict[Case, dict[Case, Case]]:
         """Toutes les prises d'un joueur : {départ: {arrivée: pièce prise}}, seulement pour les
         pièces qui peuvent prendre."""
-        raise NotImplementedError("à compléter")
+        resultat = {}
+
+        for depart in self:
+            piece = self[depart]
+            if piece.couleur == couleur:
+                prises = piece.prises(depart, self)
+                if prises:
+                    resultat[depart] = prises
+
+        return resultat
 
     def coups_possibles(self, couleur: str) -> list[tuple[Case, Case]]:
         """Les coups autorisés, triés. S'il existe des prises, seules les prises comptent."""
-        raise NotImplementedError("à compléter")
+        prises = self.prises_possibles(couleur)
+        coups = []
+
+        if prises:
+            for depart, destinations in prises.items():
+                for arrivee in destinations:
+                    coups.append((depart, arrivee))
+        else:
+            for depart in self:
+                piece = self[depart]
+                if piece.couleur == couleur:
+                    for arrivee in piece.deplacements(depart, self):
+                        coups.append((depart, arrivee))
+
+        return sorted(coups, key=lambda coup: (ordre(coup[0]), ordre(coup[1])))
 
     def deplacer(self, depart: "Case | str", arrivee: "Case | str") -> "Piece | None":
         """Joue un coup, renvoie la pièce prise ou None. Vérifier d'abord, modifier ensuite."""
-        raise NotImplementedError("à compléter")
+        depart, arrivee = en_case(depart), en_case(arrivee)
+        piece = self[depart]
+
+        if piece is None:
+            raise CoupInvalideError(depart, arrivee, "aucune pièce sur la case de départ")
+
+        prises = self.prises_possibles(piece.couleur)
+        case_prise = prises.get(depart, {}).get(arrivee)
+
+        if prises and case_prise is None:
+            raise CoupInvalideError(depart, arrivee, "la prise est obligatoire")
+
+        if case_prise is None and arrivee not in piece.deplacements(depart, self):
+            raise CoupInvalideError(depart, arrivee, "déplacement interdit")
+
+        piece_arrivee = piece.promouvoir(arrivee)
+        del self._pieces[depart]
+        prise = self._pieces.pop(case_prise) if case_prise is not None else None
+        self._pieces[arrivee] = piece_arrivee
+        return prise
 
     # --- Étape 8
     def vers_dict(self) -> dict[str, str]:
@@ -273,7 +315,10 @@ class Pion(Piece):
     # --- Étape 6
     def promouvoir(self, case):
         """Sur la dernière ligne (10 pour les blancs, 1 pour les noirs), le pion devient dame."""
-        raise NotImplementedError("à compléter")
+        derniere_ligne = TAILLE if self.couleur == "blanc" else 1
+        if case.ligne == derniere_ligne:
+            return Dame(self.couleur)
+        return self
 
 
 # --- Étape 5 : la dame ---------------------------------------------------------------------------
