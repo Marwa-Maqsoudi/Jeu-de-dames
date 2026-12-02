@@ -371,8 +371,8 @@ class Coup:
     prise: bool = False
 
     def __str__(self) -> str:
-        """Notation des dames : "1. c3-d4" pour un déplacement, "4. d4xf6" pour une prise."""
-        raise NotImplementedError("à compléter")
+        separateur = "x" if self.prise else "-"
+        return f"{self.numero}. {self.depart}{separateur}{self.arrivee}"
 
 
 class Partie:
@@ -384,13 +384,59 @@ class Partie:
         self.historique: list[Coup] = []
 
     def jouer(self, depart: str, arrivee: str) -> Coup:
-        """Vérifie le trait, joue, note le coup, passe la main à l'adversaire."""
-        raise NotImplementedError("à compléter")
+        case_depart = en_case(depart)
+        piece = self.plateau[case_depart]
+
+        if piece is not None and piece.couleur != self.trait:
+            raise CoupInvalideError(
+                depart, arrivee, f"c'est aux {self.trait}s de jouer"
+            )
+
+        case_arrivee = en_case(arrivee)
+        prise = self.plateau.deplacer(case_depart, case_arrivee)
+
+        coup = Coup(
+            len(self.historique) + 1,
+            self.trait,
+            str(case_depart),
+            str(case_arrivee),
+            prise is not None,
+        )
+        self.historique.append(coup)
+        self.trait = adversaire(self.trait)
+        return coup
 
     @property
     def gagnant(self) -> "str | None":
-        """Celui qui a le trait et ne peut plus jouer a perdu : la couleur gagnante, ou None."""
-        raise NotImplementedError("à compléter")
+        if self.plateau.coups_possibles(self.trait):
+            return None
+        case_depart = en_case(depart)
+        piece = self.plateau[case_depart]
+
+        if piece is not None and piece.couleur != self.trait:
+            raise CoupInvalideError(
+                depart, arrivee, f"c'est aux {self.trait}s de jouer"
+            )
+
+        case_arrivee = en_case(arrivee)
+        prise = self.plateau.deplacer(case_depart, case_arrivee)
+
+        coup = Coup(
+            len(self.historique) + 1,
+            self.trait,
+            str(case_depart),
+            str(case_arrivee),
+            prise is not None,
+        )
+        self.historique.append(coup)
+        self.trait = adversaire(self.trait)
+        return coup
+
+    @property
+    def gagnant(self) -> "str | None":
+        if self.plateau.coups_possibles(self.trait):
+            return None
+        return adversaire(self.trait)
 
     # --- Étape 8
     def sauvegarder(self, chemin) -> None:
